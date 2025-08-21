@@ -1,0 +1,130 @@
+# -----------------------------------------------------------
+# SECTION 1: Install and Load Required Libraries
+# -----------------------------------------------------------
+# This section ensures that all necessary packages are installed and loaded
+# for data manipulation, visualization, and statistical analysis.
+
+install.packages("tidyverse")
+install.packages("vegan")
+install.packages("corrplot")
+
+library(tidyverse)
+library(vegan)
+library(corrplot)
+
+# -----------------------------------------------------------
+# SECTION 2: Data Simulation
+# -----------------------------------------------------------
+# Since no raw data was provided, this section creates a dummy dataset
+# that mimics a real-world scenario. You can replace this section with
+# your own data loading code (e.g., using `read_csv()`) when you have
+# your specific dataset.
+
+set.seed(42) # Set seed for reproducibility
+
+# Create a tibble (a modern data frame) with simulated data
+data <- tibble(
+  site_id = 1:50,
+  vegetation_type = sample(c("Forest", "Orchard", "Meadow", "Urban Garden"), 50, replace = TRUE),
+  pollinator_abundance = rpois(50, lambda = 20) + (vegetation_type == "Orchard") * 15 + (vegetation_type == "Meadow") * 10,
+  predator_abundance = rpois(50, lambda = 15) + (vegetation_type == "Forest") * 8 + (vegetation_type == "Urban Garden") * 5,
+  crop_yield = rnorm(50, mean = 50, sd = 10) + pollinator_abundance * 0.5,
+  pest_damage_score = rnorm(50, mean = 20, sd = 5) - predator_abundance * 0.8
+)
+
+# Convert vegetation_type to a factor for statistical analysis
+data$vegetation_type <- as.factor(data$vegetation_type)
+
+# Display the first few rows to check the data structure
+print("First 6 rows of the simulated data:")
+print(head(data))
+
+# -----------------------------------------------------------
+# SECTION 3: Exploratory Data Analysis (EDA) & Visualization
+# -----------------------------------------------------------
+# This section generates plots to visually explore the relationships between
+# vegetation, insects, and the economic services they provide.
+
+# Boxplot comparing pollinator abundance across vegetation types
+ggplot(data, aes(x = vegetation_type, y = pollinator_abundance, fill = vegetation_type)) +
+  geom_boxplot() +
+  labs(title = "Pollinator Abundance by Vegetation Type",
+       subtitle = "Orchards and Meadows show higher pollinator counts",
+       x = "Vegetation Type",
+       y = "Pollinator Abundance (Count)") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+# Boxplot comparing predator abundance across vegetation types
+ggplot(data, aes(x = vegetation_type, y = predator_abundance, fill = vegetation_type)) +
+  geom_boxplot() +
+  labs(title = "Predator Abundance by Vegetation Type",
+       subtitle = "Forests and Urban Gardens show higher predator counts",
+       x = "Vegetation Type",
+       y = "Predator Abundance (Count)") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+# Scatter plot: pollinator abundance vs. crop yield
+ggplot(data, aes(x = pollinator_abundance, y = crop_yield)) +
+  geom_point(aes(color = vegetation_type)) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(title = "Relationship Between Pollinator Abundance and Crop Yield",
+       x = "Pollinator Abundance",
+       y = "Crop Yield") +
+  theme_minimal()
+
+# Scatter plot: predator abundance vs. pest damage score
+ggplot(data, aes(x = predator_abundance, y = pest_damage_score)) +
+  geom_point(aes(color = vegetation_type)) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(title = "Relationship Between Predator Abundance and Pest Damage",
+       x = "Predator Abundance",
+       y = "Pest Damage Score") +
+  theme_minimal()
+
+# -----------------------------------------------------------
+# SECTION 4: Statistical Modeling
+# -----------------------------------------------------------
+# This section uses formal statistical tests to confirm the relationships
+# observed in the plots and to quantify their significance.
+
+# Analysis of Variance (ANOVA) to test for differences in insect abundance
+# across vegetation types
+print("ANOVA results for Pollinator Abundance by Vegetation Type:")
+anova_pollinators <- aov(pollinator_abundance ~ vegetation_type, data = data)
+print(summary(anova_pollinators))
+
+print("ANOVA results for Predator Abundance by Vegetation Type:")
+anova_predators <- aov(predator_abundance ~ vegetation_type, data = data)
+print(summary(anova_predators))
+
+# Linear regression models to quantify the impact of insects on services
+# Model 1: Crop Yield as a function of pollinator abundance
+print("Linear Regression Model: Crop Yield vs. Pollinator Abundance")
+lm_pollination <- lm(crop_yield ~ pollinator_abundance + vegetation_type, data = data)
+print(summary(lm_pollination))
+
+# Model 2: Pest Damage as a function of predator abundance
+print("Linear Regression Model: Pest Damage vs. Predator Abundance")
+lm_pest_control <- lm(pest_damage_score ~ predator_abundance + vegetation_type, data = data)
+print(summary(lm_pest_control))
+
+# -----------------------------------------------------------
+# SECTION 5: Correlation Analysis
+# -----------------------------------------------------------
+# This section calculates and visualizes a correlation matrix to show the
+# linear relationships between all continuous variables.
+
+# Select only the numeric columns for correlation analysis
+numeric_data <- data %>%
+  select(pollinator_abundance, predator_abundance, crop_yield, pest_damage_score)
+
+# Calculate the correlation matrix
+correlation_matrix <- cor(numeric_data)
+
+# Visualize the correlation matrix using a circle plot
+print("Correlation Matrix of Key Variables:")
+corrplot(correlation_matrix, method = "circle", type = "upper",
+         title = "Correlation Matrix",
+         tl.cex = 0.8, tl.col = "black")
